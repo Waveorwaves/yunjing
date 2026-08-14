@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=../../packages/core/schema/semantic-layer.schema.json
+# Demo semantic layer: a small SaaS with users and orders.
+version: 1
+source: demo_duckdb
+
+models:
+  users:
+    table: main.users
+    primary_key: id
+    description: Registered application users
+    dimensions:
+      signup_date: { column: created_at, type: time, granularity: day }
+      plan: { column: plan, type: string }
+      country: { column: country, type: string }
+    metrics:
+      active_users:
+        sql: count(distinct ${users.id})
+        filters: ["${users.status} = 'active'"]
+        description: Users with status active
+        format: number
+
+  orders:
+    table: main.orders
+    primary_key: id
+    description: Customer orders
+    joins:
+      users: { on: "${orders.user_id} = ${users.id}", type: many_to_one }
+    dimensions:
+      order_month: { column: created_at, type: time, granularity: month }
+      status: { column: status, type: string }
+    metrics:
+      revenue:
+        # Amounts are stored in cents; expose dollars.
+        sql: sum(${orders.amount_cents}) / 100.0
+        filters: ["${orders.status} = 'completed'"]
+        description: Completed order revenue in dollars
+        format: currency_usd
+      order_count:
+        sql: count(${orders.id})
+        description: Number of orders (any status)
+        format: number
