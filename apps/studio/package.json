@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@monaco-editor/react": "^4.7.0",
     "@yunjing/codegen": "workspace:*",
     "@yunjing/connectors": "workspace:*",
     "@yunjing/core": "workspace:*",
@@ -22,6 +23,7 @@
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0"
+    "@types/react-dom": "^19.0.0",
+    "monaco-editor": "^0.56.0"
   }
 }

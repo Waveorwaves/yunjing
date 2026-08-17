@@ -16,6 +16,19 @@ import { DuckDBConnector, type Connector } from "@yunjing/connectors";
 
 const DEMO_DIR = join(process.cwd(), "..", "..", "examples", "demo");
 
+export type SpecFile = "semantic" | "dashboard";
+
+export function specPath(file: SpecFile): string {
+  return join(
+    DEMO_DIR,
+    file === "semantic" ? "semantic.yunjing.yaml" : "overview.dashboard.yaml",
+  );
+}
+
+export function readSpec(file: SpecFile): string {
+  return readFileSync(specPath(file), "utf8");
+}
+
 export function demoSpecs(): { layer: SemanticLayer; dashboard: Dashboard } {
   const layerResult = loadSemanticLayer(
     readFileSync(join(DEMO_DIR, "semantic.yunjing.yaml"), "utf8"),

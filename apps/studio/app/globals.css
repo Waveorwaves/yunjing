@@ -43,6 +43,84 @@ body {
   margin: 0 auto;
 }
 
+.studio-split {
+  display: grid;
+  grid-template-columns: minmax(380px, 42%) 1fr;
+  height: calc(100vh - 54px);
+}
+
+.studio-editor {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--border);
+  background: var(--card);
+  min-width: 0;
+}
+
+.editor-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding: 0 8px;
+}
+
+.tabs {
+  display: flex;
+}
+
+.tab {
+  border: none;
+  background: none;
+  padding: 10px 12px;
+  font-size: 12px;
+  font-family: ui-monospace, monospace;
+  color: var(--muted);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+}
+
+.tab.active {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.save {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.save:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.editor-pane {
+  flex: 1;
+  min-height: 0;
+}
+
+.studio-preview {
+  padding: 20px;
+  overflow: auto;
+}
+
 .dash-title {
   font-size: 16px;
   font-weight: 600;
