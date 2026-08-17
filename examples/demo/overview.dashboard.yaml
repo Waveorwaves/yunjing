@@ -1,0 +1,33 @@
+# yaml-language-server: $schema=../../packages/core/schema/dashboard.schema.json
+# Demo dashboard over the SaaS users/orders semantic layer.
+version: 1
+title: Demo SaaS Overview
+semantic_layer: ./semantic.yunjing.yaml
+
+widgets:
+  revenue_kpi:
+    type: kpi
+    title: Total revenue
+    position: { x: 0, y: 0, w: 3, h: 2 }
+    metric: orders.revenue
+
+  active_users_kpi:
+    type: kpi
+    title: Active users
+    position: { x: 0, y: 2, w: 3, h: 2 }
+    metric: users.active_users
+
+  revenue_by_month:
+    type: chart
+    kind: line
+    title: Revenue by month
+    position: { x: 3, y: 0, w: 9, h: 4 }
+    x: orders.order_month
+    metrics: [orders.revenue]
+
+  revenue_by_plan:
+    type: table
+    title: Revenue by plan
+    position: { x: 0, y: 4, w: 12, h: 4 }
+    dimensions: [users.plan]
+    metrics: [orders.revenue, orders.order_count]

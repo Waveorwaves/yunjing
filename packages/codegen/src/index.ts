@@ -1,2 +1,3 @@
-/** @yunjing/codegen — placeholder entry point (M0 scaffold). */
+export * from "./generate.js";
+
 export const PACKAGE_NAME = "@yunjing/codegen";
