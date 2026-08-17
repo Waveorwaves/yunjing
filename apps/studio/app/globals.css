@@ -1,0 +1,121 @@
+:root {
+  --bg: #f5f6f8;
+  --card: #ffffff;
+  --border: #e3e5ea;
+  --text: #1c1e26;
+  --muted: #6b7080;
+  --accent: #4f6df5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.studio-header {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 16px 24px;
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
+}
+
+.studio-header h1 {
+  font-size: 18px;
+  margin: 0;
+}
+
+.studio-header .zh {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.studio-main {
+  padding: 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.dash-title {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
+/* Widget cards (yj-* classes come from @yunjing/ui) */
+.yj-kpi,
+.yj-chart,
+.yj-table {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  height: 100%;
+  overflow: hidden;
+}
+
+.yj-kpi-title,
+.yj-chart-title,
+.yj-table-title {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.yj-kpi-value {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.yj-kpi-desc {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.yj-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.yj-table th,
+.yj-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.yj-table th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.yj-chart {
+  font-size: 12px;
+}
+
+.yj-loading,
+.yj-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  background: var(--card);
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.yj-error {
+  color: #b3261e;
+  border-color: #b3261e;
+}
