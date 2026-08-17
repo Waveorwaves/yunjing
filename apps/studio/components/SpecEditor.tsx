@@ -19,11 +19,14 @@ export interface EditorIssue {
 export function SpecEditor({
   value,
   issues,
+  revealLine,
   onChange,
   onSave,
 }: {
   value: string;
   issues: EditorIssue[];
+  /** Scroll to and highlight this 1-based line (e.g. selected widget). */
+  revealLine?: number | undefined;
   onChange: (value: string) => void;
   onSave: () => void;
 }) {
@@ -49,6 +52,13 @@ export function SpecEditor({
       })),
     );
   }, [issues]);
+
+  useEffect(() => {
+    const editor = editorRef.current;
+    if (!editor || revealLine === undefined) return;
+    editor.revealLineInCenterIfOutsideViewport(revealLine);
+    editor.setPosition({ lineNumber: revealLine, column: 1 });
+  }, [revealLine]);
 
   return (
     <Editor

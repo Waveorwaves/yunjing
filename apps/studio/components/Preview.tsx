@@ -22,7 +22,9 @@ interface QueryState {
 }
 
 function useWidgetData(widget: Widget): QueryState {
-  const request = useMemo(() => deriveQuery(widget), [widget]);
+  // Key the fetch on the derived query itself: layout/title edits re-render
+  // without refetching; only changes that alter the query hit the server.
+  const requestJson = useMemo(() => JSON.stringify(deriveQuery(widget)), [widget]);
   const [state, setState] = useState<QueryState>({
     loading: true,
     error: null,
@@ -35,7 +37,7 @@ function useWidgetData(widget: Widget): QueryState {
     fetch("/api/query", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
+      body: requestJson,
     })
       .then(async (res) => {
         const body = (await res.json()) as { rows?: Row[]; error?: string };
@@ -52,7 +54,7 @@ function useWidgetData(widget: Widget): QueryState {
     return () => {
       cancelled = true;
     };
-  }, [request]);
+  }, [requestJson]);
 
   return state;
 }
@@ -68,7 +70,7 @@ function WidgetBody({ display, data }: { display: WidgetDisplay; data: Row[] }) 
   }
 }
 
-function WidgetView({ layer, widget }: { layer: SemanticLayer; widget: Widget }) {
+export function WidgetView({ layer, widget }: { layer: SemanticLayer; widget: Widget }) {
   const { loading, error, data } = useWidgetData(widget);
   if (loading) return <div className="yj-loading">Loading…</div>;
   if (error) return <div className="yj-error">{error}</div>;

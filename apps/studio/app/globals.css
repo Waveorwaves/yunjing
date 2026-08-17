@@ -121,6 +121,63 @@ body {
   overflow: auto;
 }
 
+/* Editable canvas cells (M5c) */
+.canvas-cell {
+  position: relative;
+  border-radius: 10px;
+}
+
+.canvas-cell.selected {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.canvas-cell.dragging {
+  opacity: 0.75;
+  z-index: 10;
+}
+
+.cell-handle {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 14px;
+  cursor: grab;
+  z-index: 5;
+  border-radius: 10px 10px 0 0;
+}
+
+.cell-handle:hover {
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.cell-handle:active {
+  cursor: grabbing;
+}
+
+.cell-body {
+  height: 100%;
+}
+
+.cell-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 16px;
+  height: 16px;
+  cursor: nwse-resize;
+  z-index: 5;
+  border-right: 3px solid var(--border);
+  border-bottom: 3px solid var(--border);
+  border-radius: 0 0 8px 0;
+}
+
+.canvas-cell:hover .cell-resize,
+.canvas-cell.selected .cell-resize {
+  border-color: var(--accent);
+}
+
 .dash-title {
   font-size: 16px;
   font-weight: 600;

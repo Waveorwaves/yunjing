@@ -1,14 +1,16 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { parseDocument } from "yaml";
 import {
   loadDashboard,
   loadSemanticLayer,
   validateDashboardAgainstLayer,
   type Dashboard,
+  type Position,
   type SemanticLayer,
 } from "@yunjing/core";
-import { Preview } from "./Preview";
+import { GridCanvas } from "./GridCanvas";
 import { SpecEditor, type EditorIssue } from "./SpecEditor";
 
 type Tab = "semantic" | "dashboard";
@@ -36,6 +38,23 @@ function parse(semanticText: string, dashboardText: string): Parsed {
   };
 }
 
+/**
+ * GUI edits write back through the YAML Document API (ADR-001 hardening #2):
+ * comments and formatting survive, so a drag produces a minimal clean diff.
+ */
+function setPositionInYaml(source: string, widget: string, pos: Position): string {
+  const doc = parseDocument(source);
+  for (const key of ["x", "y", "w", "h"] as const) {
+    doc.setIn(["widgets", widget, "position", key], pos[key]);
+  }
+  return String(doc);
+}
+
+function widgetLine(source: string, widget: string): number | undefined {
+  const index = source.split("\n").findIndex((l) => l.trimEnd() === `  ${widget}:`);
+  return index === -1 ? undefined : index + 1;
+}
+
 export function Studio({
   initialSemantic,
   initialDashboard,
@@ -48,33 +67,57 @@ export function Studio({
     semantic: initialSemantic,
     dashboard: initialDashboard,
   });
-  // Preview reflects the last SAVED state (queries run against saved files).
   const [saved, setSaved] = useState(texts);
   const [status, setStatus] = useState<string>("");
+  const [selected, setSelected] = useState<string | null>(null);
+  const [revealLine, setRevealLine] = useState<number | undefined>(undefined);
 
   const parsed = useMemo(() => parse(texts.semantic, texts.dashboard), [texts]);
   const savedParsed = useMemo(() => parse(saved.semantic, saved.dashboard), [saved]);
 
+  // Live WYSIWYG: render current editor state when valid, else last-good.
+  const layer = parsed.layer ?? savedParsed.layer;
+  const dashboard = parsed.dashboard ?? savedParsed.dashboard;
+
   const issues = tab === "semantic" ? parsed.semanticIssues : parsed.dashboardIssues;
-  const dirty = texts[tab] !== saved[tab];
+  const dirty =
+    texts.semantic !== saved.semantic || texts.dashboard !== saved.dashboard;
 
   const save = async () => {
-    if (issues.length > 0) {
-      setStatus(`fix ${issues.length} error(s) before saving`);
-      return;
+    for (const file of ["semantic", "dashboard"] as const) {
+      if (texts[file] === saved[file]) continue;
+      const fileIssues =
+        file === "semantic" ? parsed.semanticIssues : parsed.dashboardIssues;
+      if (fileIssues.length > 0) {
+        setStatus(`fix ${fileIssues.length} error(s) before saving`);
+        return;
+      }
+      const res = await fetch("/api/specs", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ file, content: texts[file] }),
+      });
+      if (!res.ok) {
+        const body = (await res.json()) as { issues?: EditorIssue[]; error?: string };
+        setStatus(body.issues?.[0]?.message ?? body.error ?? "save failed");
+        return;
+      }
+      setSaved((s) => ({ ...s, [file]: texts[file] }));
     }
-    const res = await fetch("/api/specs", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ file: tab, content: texts[tab] }),
-    });
-    if (res.ok) {
-      setSaved((s) => ({ ...s, [tab]: texts[tab] }));
-      setStatus("saved");
-    } else {
-      const body = (await res.json()) as { issues?: EditorIssue[]; error?: string };
-      setStatus(body.issues?.[0]?.message ?? body.error ?? "save failed");
-    }
+    setStatus("saved");
+  };
+
+  const selectWidget = (name: string) => {
+    setSelected(name);
+    setTab("dashboard");
+    setRevealLine(widgetLine(texts.dashboard, name));
+  };
+
+  const movedWidget = (name: string, pos: Position) => {
+    setTexts((t) => ({ ...t, dashboard: setPositionInYaml(t.dashboard, name, pos) }));
+    setStatus("");
+    setSelected(name);
+    setRevealLine(widgetLine(texts.dashboard, name));
   };
 
   return (
@@ -108,6 +151,7 @@ export function Studio({
           <SpecEditor
             value={texts[tab]}
             issues={issues}
+            revealLine={tab === "dashboard" ? revealLine : undefined}
             onChange={(v) => {
               setTexts((t) => ({ ...t, [tab]: v }));
               setStatus("");
@@ -117,10 +161,19 @@ export function Studio({
         </div>
       </section>
       <section className="studio-preview">
-        {savedParsed.layer && savedParsed.dashboard ? (
-          <Preview layer={savedParsed.layer} dashboard={savedParsed.dashboard} />
+        {layer && dashboard ? (
+          <>
+            <h2 className="dash-title">{dashboard.title}</h2>
+            <GridCanvas
+              layer={layer}
+              dashboard={dashboard}
+              selected={selected}
+              onSelect={selectWidget}
+              onPositionChange={movedWidget}
+            />
+          </>
         ) : (
-          <div className="yj-error">saved specs failed to parse</div>
+          <div className="yj-error">specs failed to parse</div>
         )}
       </section>
     </div>
