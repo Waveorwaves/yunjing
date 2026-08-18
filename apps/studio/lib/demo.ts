@@ -6,13 +6,8 @@ import {
   type Dashboard,
   type SemanticLayer,
 } from "@yunjing/core";
-import { DuckDBConnector, type Connector } from "@yunjing/connectors";
 
-/**
- * M5a: the studio is hardwired to the examples/demo project (in-memory
- * DuckDB seeded once per server process). The connect screen (M5 exit
- * criteria) replaces this with user-chosen sources.
- */
+/** Spec files for the demo project (data connections live in connection.ts). */
 
 const DEMO_DIR = join(process.cwd(), "..", "..", "examples", "demo");
 
@@ -45,16 +40,4 @@ export function demoSpecs(): { layer: SemanticLayer; dashboard: Dashboard } {
   return { layer: layerResult.layer, dashboard: dashResult.dashboard };
 }
 
-let connectorPromise: Promise<Connector> | null = null;
 
-export function demoConnector(): Promise<Connector> {
-  connectorPromise ??= (async () => {
-    const connector = await DuckDBConnector.connect();
-    const seed = readFileSync(join(DEMO_DIR, "seed.sql"), "utf8");
-    for (const statement of seed.split(";")) {
-      if (statement.trim()) await connector.execute(statement);
-    }
-    return connector;
-  })();
-  return connectorPromise;
-}

@@ -121,6 +121,93 @@ body {
   overflow: auto;
 }
 
+/* Connect bar (M5d) */
+.connect-bar {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.connect-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.connect-label {
+  color: var(--muted);
+}
+
+.connect-row select,
+.connect-row input {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  background: var(--bg);
+}
+
+.connect-row input {
+  min-width: 260px;
+  font-family: ui-monospace, monospace;
+}
+
+.connect-row button {
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: #fff;
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.connect-row button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.connect-row button.linkish {
+  background: none;
+  border: none;
+  color: var(--accent);
+}
+
+.connect-error {
+  margin-top: 6px;
+  color: #b3261e;
+}
+
+.connect-tables {
+  margin-top: 8px;
+  display: grid;
+  gap: 6px;
+}
+
+.table-info {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.table-info code {
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+.table-info span {
+  color: var(--muted);
+}
+
+.save.export {
+  background: none;
+  color: var(--accent);
+}
+
 /* Editable canvas cells (M5c) */
 .canvas-cell {
   position: relative;

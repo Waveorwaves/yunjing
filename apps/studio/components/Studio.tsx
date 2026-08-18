@@ -10,6 +10,7 @@ import {
   type Position,
   type SemanticLayer,
 } from "@yunjing/core";
+import { ConnectBar } from "./ConnectBar";
 import { GridCanvas } from "./GridCanvas";
 import { SpecEditor, type EditorIssue } from "./SpecEditor";
 
@@ -107,6 +108,20 @@ export function Studio({
     setStatus("saved");
   };
 
+  const exportCode = async () => {
+    if (dirty) {
+      setStatus("save before exporting");
+      return;
+    }
+    const res = await fetch("/api/export", { method: "POST", body: "{}" });
+    const body = (await res.json()) as { dir?: string; files?: string[]; error?: string };
+    setStatus(
+      res.ok && body.dir
+        ? `exported ${body.files?.join(", ")} → ${body.dir}`
+        : (body.error ?? "export failed"),
+    );
+  };
+
   const selectWidget = (name: string) => {
     setSelected(name);
     setTab("dashboard");
@@ -145,6 +160,9 @@ export function Studio({
             <button className="save" onClick={save} disabled={!dirty || issues.length > 0}>
               Save{dirty ? " •" : ""}
             </button>
+            <button className="save export" onClick={exportCode} disabled={dirty}>
+              Export
+            </button>
           </div>
         </div>
         <div className="editor-pane">
@@ -161,6 +179,7 @@ export function Studio({
         </div>
       </section>
       <section className="studio-preview">
+        <ConnectBar />
         {layer && dashboard ? (
           <>
             <h2 className="dash-title">{dashboard.title}</h2>
