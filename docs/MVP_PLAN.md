@@ -1,5 +1,10 @@
 # Yunjing MVP — Detailed Plan
 
+> **Status: MVP complete (M0–M6).** This document is the frozen record of
+> what was in scope for the MVP and what was deliberately cut. Phase 2
+> planning lives in a separate doc (`docs/PHASE2_PLAN.md`) so this plan
+> stays a faithful snapshot of the MVP decision, not a living document.
+
 Goal: a developer can point Yunjing at a Postgres DB or a CSV/Parquet file,
 define (or confirm) a semantic layer, build a dashboard visually or in code,
 and end up with **runnable React dashboard code + query definitions in their
