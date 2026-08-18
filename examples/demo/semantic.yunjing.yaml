@@ -10,6 +10,7 @@ models:
     description: Registered application users
     dimensions:
       signup_date: { column: created_at, type: time, granularity: day }
+      signup_month: { column: created_at, type: time, granularity: month }
       plan: { column: plan, type: string }
       country: { column: country, type: string }
     metrics:
@@ -17,6 +18,10 @@ models:
         sql: count(distinct ${users.id})
         filters: ["${users.status} = 'active'"]
         description: Users with status active
+        format: number
+      signups:
+        sql: count(${users.id})
+        description: Total registered users
         format: number
 
   orders:
@@ -39,3 +44,10 @@ models:
         sql: count(${orders.id})
         description: Number of orders (any status)
         format: number
+      avg_order_value:
+        # avg() ignores the NULLs produced by the filter rewrite, so this
+        # is the mean over completed orders only.
+        sql: avg(${orders.amount_cents}) / 100.0
+        filters: ["${orders.status} = 'completed'"]
+        description: Average completed order value in dollars
+        format: currency_usd

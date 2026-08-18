@@ -11,6 +11,11 @@ const example = (file: string) =>
     "utf8",
   );
 
+// Tests use a tiny hand-written dataset (stable exact-value assertions);
+// the demo ships a larger generated one (examples/demo/generate-seed.mjs).
+const fixture = (file: string) =>
+  readFileSync(fileURLToPath(new URL(`./fixtures/${file}`, import.meta.url)), "utf8");
+
 let connector: DuckDBConnector;
 let layer: SemanticLayer;
 
@@ -20,7 +25,7 @@ beforeAll(async () => {
   layer = loaded.layer;
 
   connector = await DuckDBConnector.connect();
-  for (const statement of example("seed.sql").split(";")) {
+  for (const statement of fixture("tiny-saas.seed.sql").split(";")) {
     if (statement.trim()) await connector.execute(statement);
   }
 });

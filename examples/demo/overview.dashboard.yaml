@@ -17,6 +17,12 @@ widgets:
     position: { x: 0, y: 2, w: 3, h: 2 }
     metric: users.active_users
 
+  aov_kpi:
+    type: kpi
+    title: Avg order value
+    position: { x: 0, y: 4, w: 3, h: 2 }
+    metric: orders.avg_order_value
+
   revenue_by_month:
     type: chart
     kind: line
@@ -25,9 +31,24 @@ widgets:
     x: orders.order_month
     metrics: [orders.revenue]
 
+  signups_by_month:
+    type: chart
+    kind: bar
+    title: Signups by month
+    position: { x: 3, y: 4, w: 9, h: 4 }
+    x: users.signup_month
+    metrics: [users.signups]
+
   revenue_by_plan:
     type: table
     title: Revenue by plan
-    position: { x: 0, y: 4, w: 12, h: 4 }
+    position: { x: 0, y: 8, w: 6, h: 4 }
     dimensions: [users.plan]
+    metrics: [orders.revenue, orders.order_count, orders.avg_order_value]
+
+  revenue_by_country:
+    type: table
+    title: Revenue by country
+    position: { x: 6, y: 8, w: 6, h: 4 }
+    dimensions: [users.country]
     metrics: [orders.revenue, orders.order_count]

@@ -56,6 +56,40 @@ function widgetLine(source: string, widget: string): number | undefined {
   return index === -1 ? undefined : index + 1;
 }
 
+/** Append a KPI widget template below the current layout (Document API). */
+function addWidgetToYaml(source: string, layer: SemanticLayer): string {
+  const doc = parseDocument(source);
+  const parsed = doc.toJS() as { widgets?: Record<string, { position?: Position }> };
+  const existing = new Set(Object.keys(parsed.widgets ?? {}));
+  let name = "new_widget";
+  for (let i = 2; existing.has(name); i++) name = `new_widget_${i}`;
+  const [modelName, model] = Object.entries(layer.models).find(
+    ([, m]) => Object.keys(m.metrics ?? {}).length > 0,
+  ) ?? [null, null];
+  const firstMetric = model?.metrics ? Object.keys(model.metrics)[0] : undefined;
+  if (!modelName || !firstMetric) return source;
+  const nextY = Math.max(
+    0,
+    ...Object.values(parsed.widgets ?? {}).map(
+      (w) => (w.position?.y ?? 0) + (w.position?.h ?? 0),
+    ),
+  );
+  doc.setIn(["widgets", name], {
+    type: "kpi",
+    title: "New widget",
+    position: { x: 0, y: nextY, w: 3, h: 2 },
+    metric: `${modelName}.${firstMetric}`,
+  });
+  return String(doc);
+}
+
+/** Remove a widget from the dashboard YAML (Document API, comment-safe). */
+function removeWidgetFromYaml(source: string, widget: string): string {
+  const doc = parseDocument(source);
+  doc.deleteIn(["widgets", widget]);
+  return String(doc);
+}
+
 export function Studio({
   initialSemantic,
   initialDashboard,
@@ -108,12 +142,36 @@ export function Studio({
     setStatus("saved");
   };
 
+  const addWidget = () => {
+    if (!layer) return;
+    const next = addWidgetToYaml(texts.dashboard, layer);
+    setTexts((t) => ({ ...t, dashboard: next }));
+    setTab("dashboard");
+    setStatus("widget added — edit its metric/title in the YAML");
+  };
+
+  const deleteSelected = () => {
+    if (!selected) return;
+    setTexts((t) => ({ ...t, dashboard: removeWidgetFromYaml(t.dashboard, selected) }));
+    setSelected(null);
+    setStatus("widget removed");
+  };
+
   const exportCode = async () => {
     if (dirty) {
       setStatus("save before exporting");
       return;
     }
-    const res = await fetch("/api/export", { method: "POST", body: "{}" });
+    const targetDir = window.prompt(
+      "Export directory (relative to examples/demo, or absolute):",
+      "generated",
+    );
+    if (targetDir === null) return;
+    const res = await fetch("/api/export", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ targetDir }),
+    });
     const body = (await res.json()) as { dir?: string; files?: string[]; error?: string };
     setStatus(
       res.ok && body.dir
@@ -157,6 +215,12 @@ export function Studio({
             <span className="status">
               {issues.length > 0 ? `${issues.length} error(s)` : status}
             </span>
+            <button className="save" onClick={addWidget} disabled={!layer}>
+              + Widget
+            </button>
+            <button className="save" onClick={deleteSelected} disabled={!selected}>
+              Delete
+            </button>
             <button className="save" onClick={save} disabled={!dirty || issues.length > 0}>
               Save{dirty ? " •" : ""}
             </button>
