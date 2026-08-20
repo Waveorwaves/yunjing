@@ -10,6 +10,7 @@ import {
   type Position,
   type SemanticLayer,
 } from "@yunjing/core";
+import { ConfigPanel, dimensionOptions, metricOptions } from "./ConfigPanel";
 import { ConnectBar } from "./ConnectBar";
 import { GridCanvas } from "./GridCanvas";
 import { SpecEditor, type EditorIssue } from "./SpecEditor";
@@ -56,30 +57,84 @@ function widgetLine(source: string, widget: string): number | undefined {
   return index === -1 ? undefined : index + 1;
 }
 
-/** Append a KPI widget template below the current layout (Document API). */
-function addWidgetToYaml(source: string, layer: SemanticLayer): string {
+export type NewWidgetKind = "kpi" | "line" | "bar" | "table";
+
+/** Insert a widget of the picked kind below the current layout (Document API). */
+function addWidgetToYaml(
+  source: string,
+  layer: SemanticLayer,
+  kind: NewWidgetKind,
+): { text: string; name: string } | null {
   const doc = parseDocument(source);
   const parsed = doc.toJS() as { widgets?: Record<string, { position?: Position }> };
   const existing = new Set(Object.keys(parsed.widgets ?? {}));
   let name = "new_widget";
   for (let i = 2; existing.has(name); i++) name = `new_widget_${i}`;
-  const [modelName, model] = Object.entries(layer.models).find(
-    ([, m]) => Object.keys(m.metrics ?? {}).length > 0,
-  ) ?? [null, null];
-  const firstMetric = model?.metrics ? Object.keys(model.metrics)[0] : undefined;
-  if (!modelName || !firstMetric) return source;
+  const metric = metricOptions(layer)[0];
+  if (!metric) return null;
+  const dims = dimensionOptions(layer);
   const nextY = Math.max(
     0,
     ...Object.values(parsed.widgets ?? {}).map(
       (w) => (w.position?.y ?? 0) + (w.position?.h ?? 0),
     ),
   );
-  doc.setIn(["widgets", name], {
-    type: "kpi",
-    title: "New widget",
-    position: { x: 0, y: nextY, w: 3, h: 2 },
-    metric: `${modelName}.${firstMetric}`,
-  });
+  let widget: Record<string, unknown>;
+  if (kind === "kpi") {
+    widget = {
+      type: "kpi",
+      title: "New KPI",
+      position: { x: 0, y: nextY, w: 3, h: 2 },
+      metric,
+    };
+  } else if (kind === "table") {
+    const dim = dims[0];
+    if (!dim) return null;
+    widget = {
+      type: "table",
+      title: "New table",
+      position: { x: 0, y: nextY, w: 6, h: 4 },
+      dimensions: [dim.name],
+      metrics: [metric],
+    };
+  } else {
+    const x = dims.find((d) => d.type === "time") ?? dims[0];
+    if (!x) return null;
+    widget = {
+      type: "chart",
+      kind,
+      title: kind === "line" ? "New line chart" : "New bar chart",
+      position: { x: 0, y: nextY, w: 6, h: 4 },
+      x: x.name,
+      metrics: [metric],
+    };
+  }
+  doc.setIn(["widgets", name], widget);
+  return { text: String(doc), name };
+}
+
+/** Patch individual keys on a widget; `undefined` values delete the key. */
+function editWidgetInYaml(
+  source: string,
+  widget: string,
+  updates: Record<string, unknown>,
+): string {
+  const doc = parseDocument(source);
+  for (const [key, value] of Object.entries(updates)) {
+    if (value === undefined) doc.deleteIn(["widgets", widget, key]);
+    else doc.setIn(["widgets", widget, key], value);
+  }
+  return String(doc);
+}
+
+/** Replace a widget node wholesale (used when its type changes shape). */
+function replaceWidgetInYaml(
+  source: string,
+  widget: string,
+  value: Record<string, unknown>,
+): string {
+  const doc = parseDocument(source);
+  doc.setIn(["widgets", widget], value);
   return String(doc);
 }
 
@@ -88,6 +143,35 @@ function removeWidgetFromYaml(source: string, widget: string): string {
   const doc = parseDocument(source);
   doc.deleteIn(["widgets", widget]);
   return String(doc);
+}
+
+const PICKER_OPTIONS: { kind: NewWidgetKind; label: string; blurb: string }[] = [
+  { kind: "kpi", label: "KPI card", blurb: "One headline number" },
+  { kind: "line", label: "Line chart", blurb: "Metrics over time" },
+  { kind: "bar", label: "Bar chart", blurb: "Metrics by category" },
+  { kind: "table", label: "Table", blurb: "Dimensions × metrics" },
+];
+
+function WidgetPicker({
+  onPick,
+  onClose,
+}: {
+  onPick: (kind: NewWidgetKind) => void;
+  onClose: () => void;
+}) {
+  return (
+    <div className="picker" role="menu">
+      {PICKER_OPTIONS.map((o) => (
+        <button key={o.kind} className="picker-option" onClick={() => onPick(o.kind)}>
+          <strong>{o.label}</strong>
+          <span>{o.blurb}</span>
+        </button>
+      ))}
+      <button className="picker-cancel" onClick={onClose}>
+        cancel
+      </button>
+    </div>
+  );
 }
 
 export function Studio({
@@ -106,6 +190,10 @@ export function Studio({
   const [status, setStatus] = useState<string>("");
   const [selected, setSelected] = useState<string | null>(null);
   const [revealLine, setRevealLine] = useState<number | undefined>(undefined);
+  const [codeOpen, setCodeOpen] = useState(true);
+  const [previewMode, setPreviewMode] = useState(false);
+  const [configOpen, setConfigOpen] = useState(false);
+  const [showPicker, setShowPicker] = useState(false);
 
   const parsed = useMemo(() => parse(texts.semantic, texts.dashboard), [texts]);
   const savedParsed = useMemo(() => parse(saved.semantic, saved.dashboard), [saved]);
@@ -142,18 +230,45 @@ export function Studio({
     setStatus("saved");
   };
 
-  const addWidget = () => {
+  const pickWidget = (kind: NewWidgetKind) => {
+    setShowPicker(false);
     if (!layer) return;
-    const next = addWidgetToYaml(texts.dashboard, layer);
-    setTexts((t) => ({ ...t, dashboard: next }));
+    const added = addWidgetToYaml(texts.dashboard, layer, kind);
+    if (!added) {
+      setStatus("the semantic layer needs at least one metric/dimension first");
+      return;
+    }
+    setTexts((t) => ({ ...t, dashboard: added.text }));
     setTab("dashboard");
-    setStatus("widget added — edit its metric/title in the YAML");
+    setSelected(added.name);
+    setConfigOpen(true);
+    setRevealLine(widgetLine(added.text, added.name));
+    setStatus("widget added — pick its metric in the panel");
+  };
+
+  const editSelected = (updates: Record<string, unknown>) => {
+    if (!selected) return;
+    setTexts((t) => ({
+      ...t,
+      dashboard: editWidgetInYaml(t.dashboard, selected, updates),
+    }));
+    setStatus("");
+  };
+
+  const replaceSelected = (value: Record<string, unknown>) => {
+    if (!selected) return;
+    setTexts((t) => ({
+      ...t,
+      dashboard: replaceWidgetInYaml(t.dashboard, selected, value),
+    }));
+    setStatus("");
   };
 
   const deleteSelected = () => {
     if (!selected) return;
     setTexts((t) => ({ ...t, dashboard: removeWidgetFromYaml(t.dashboard, selected) }));
     setSelected(null);
+    setConfigOpen(false);
     setStatus("widget removed");
   };
 
@@ -193,68 +308,134 @@ export function Studio({
     setRevealLine(widgetLine(texts.dashboard, name));
   };
 
+  const anyIssues =
+    parsed.semanticIssues.length + parsed.dashboardIssues.length > 0;
+  const selectedWidget =
+    selected && dashboard ? dashboard.widgets[selected] : undefined;
+  const panelOpen =
+    configOpen && !previewMode && !!selected && !!selectedWidget && !!layer;
+
   return (
-    <div className="studio-split">
-      <section className="studio-editor">
-        <div className="editor-bar">
-          <div className="tabs">
-            <button
-              className={tab === "semantic" ? "tab active" : "tab"}
-              onClick={() => setTab("semantic")}
-            >
-              semantic.yunjing.yaml
-            </button>
-            <button
-              className={tab === "dashboard" ? "tab active" : "tab"}
-              onClick={() => setTab("dashboard")}
-            >
-              overview.dashboard.yaml
-            </button>
-          </div>
-          <div className="editor-actions">
+    <div className={`studio-split${codeOpen ? "" : " code-hidden"}`}>
+      {codeOpen && (
+        <section className="studio-editor">
+          <div className="editor-bar">
+            <div className="tabs">
+              <button
+                className={tab === "semantic" ? "tab active" : "tab"}
+                onClick={() => setTab("semantic")}
+              >
+                semantic.yunjing.yaml
+              </button>
+              <button
+                className={tab === "dashboard" ? "tab active" : "tab"}
+                onClick={() => setTab("dashboard")}
+              >
+                overview.dashboard.yaml
+              </button>
+            </div>
             <span className="status">
-              {issues.length > 0 ? `${issues.length} error(s)` : status}
+              {issues.length > 0 ? `${issues.length} error(s)` : ""}
             </span>
-            <button className="save" onClick={addWidget} disabled={!layer}>
-              + Widget
-            </button>
-            <button className="save" onClick={deleteSelected} disabled={!selected}>
-              Delete
-            </button>
-            <button className="save" onClick={save} disabled={!dirty || issues.length > 0}>
-              Save{dirty ? " •" : ""}
-            </button>
-            <button className="save export" onClick={exportCode} disabled={dirty}>
-              Export
-            </button>
           </div>
-        </div>
-        <div className="editor-pane">
-          <SpecEditor
-            value={texts[tab]}
-            issues={issues}
-            revealLine={tab === "dashboard" ? revealLine : undefined}
-            onChange={(v) => {
-              setTexts((t) => ({ ...t, [tab]: v }));
-              setStatus("");
-            }}
-            onSave={save}
-          />
-        </div>
-      </section>
-      <section className="studio-preview">
-        <ConnectBar />
-        {layer && dashboard ? (
-          <>
-            <h2 className="dash-title">{dashboard.title}</h2>
-            <GridCanvas
-              layer={layer}
-              dashboard={dashboard}
-              selected={selected}
-              onSelect={selectWidget}
-              onPositionChange={movedWidget}
+          <div className="editor-pane">
+            <SpecEditor
+              value={texts[tab]}
+              issues={issues}
+              revealLine={tab === "dashboard" ? revealLine : undefined}
+              onChange={(v) => {
+                setTexts((t) => ({ ...t, [tab]: v }));
+                setStatus("");
+              }}
+              onSave={save}
             />
-          </>
+          </div>
+        </section>
+      )}
+      <section className="studio-preview">
+        <div className="canvas-bar">
+          <button
+            className="ghost"
+            onClick={() => setCodeOpen((o) => !o)}
+            title={codeOpen ? "Hide the code panel" : "Show the code panel"}
+          >
+            {codeOpen ? "⟨ Hide code" : "Code ⟩"}
+          </button>
+          <span className="status">
+            {anyIssues
+              ? `${parsed.semanticIssues.length + parsed.dashboardIssues.length} error(s)`
+              : status}
+          </span>
+          <div className="spacer" />
+          {!previewMode && (
+            <>
+              <button
+                className="ghost"
+                onClick={() => setShowPicker((s) => !s)}
+                disabled={!layer}
+              >
+                + Widget
+              </button>
+              <button
+                className="save"
+                onClick={save}
+                disabled={!dirty || anyIssues}
+              >
+                Save{dirty ? " •" : ""}
+              </button>
+              <button className="save export" onClick={exportCode} disabled={dirty}>
+                Export
+              </button>
+            </>
+          )}
+          <button
+            className="ghost"
+            onClick={() => {
+              setPreviewMode((p) => !p);
+              setShowPicker(false);
+            }}
+            title={
+              previewMode
+                ? "Back to editing"
+                : "See the dashboard exactly as exported — no editing affordances"
+            }
+          >
+            {previewMode ? "✎ Edit" : "◉ Preview"}
+          </button>
+        </div>
+        {showPicker && !previewMode && (
+          <WidgetPicker onPick={pickWidget} onClose={() => setShowPicker(false)} />
+        )}
+        {!previewMode && <ConnectBar />}
+        {layer && dashboard ? (
+          <div className="canvas-row">
+            <div className="canvas-main">
+              <h2 className="dash-title">{dashboard.title}</h2>
+              <GridCanvas
+                layer={layer}
+                dashboard={dashboard}
+                selected={selected}
+                editable={!previewMode}
+                onSelect={selectWidget}
+                onConfigure={(name) => {
+                  setSelected(name);
+                  setConfigOpen(true);
+                }}
+                onPositionChange={movedWidget}
+              />
+            </div>
+            {panelOpen && selected && selectedWidget && layer && (
+              <ConfigPanel
+                name={selected}
+                widget={selectedWidget}
+                layer={layer}
+                onEdit={editSelected}
+                onReplace={replaceSelected}
+                onDelete={deleteSelected}
+                onClose={() => setConfigOpen(false)}
+              />
+            )}
+          </div>
         ) : (
           <div className="yj-error">specs failed to parse</div>
         )}

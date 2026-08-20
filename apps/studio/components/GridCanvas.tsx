@@ -30,13 +30,18 @@ export function GridCanvas({
   layer,
   dashboard,
   selected,
+  editable,
   onSelect,
+  onConfigure,
   onPositionChange,
 }: {
   layer: SemanticLayer;
   dashboard: Dashboard;
   selected: string | null;
+  /** false = preview mode: no handles, rings, or selection — the exported look. */
+  editable: boolean;
   onSelect: (name: string) => void;
+  onConfigure: (name: string) => void;
   onPositionChange: (name: string, position: Position) => void;
 }) {
   const gridRef = useRef<HTMLDivElement>(null);
@@ -100,7 +105,7 @@ export function GridCanvas({
     >
       {Object.entries(dashboard.widgets).map(([name, widget]) => {
         const pos = drag?.name === name ? drag.current : widget.position;
-        const isSelected = selected === name;
+        const isSelected = editable && selected === name;
         return (
           <div
             key={name}
@@ -112,19 +117,39 @@ export function GridCanvas({
             onPointerMove={moveDrag}
             onPointerUp={endDrag}
           >
+            {editable && (
+              <div
+                className="cell-handle"
+                title="Drag to move"
+                onPointerDown={(e) => startDrag(e, name, "move")}
+              />
+            )}
+            {isSelected && (
+              <button
+                className="cell-gear"
+                title="Configure widget"
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onConfigure(name);
+                }}
+              >
+                ⚙
+              </button>
+            )}
             <div
-              className="cell-handle"
-              title="Drag to move"
-              onPointerDown={(e) => startDrag(e, name, "move")}
-            />
-            <div className="cell-body" onClick={() => onSelect(name)}>
+              className="cell-body"
+              onClick={editable ? () => onSelect(name) : undefined}
+            >
               <WidgetView layer={layer} widget={widget} />
             </div>
-            <div
-              className="cell-resize"
-              title="Drag to resize"
-              onPointerDown={(e) => startDrag(e, name, "resize")}
-            />
+            {editable && (
+              <div
+                className="cell-resize"
+                title="Drag to resize"
+                onPointerDown={(e) => startDrag(e, name, "resize")}
+              />
+            )}
           </div>
         );
       })}

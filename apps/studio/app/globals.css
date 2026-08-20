@@ -49,6 +49,10 @@ body {
   height: calc(100vh - 54px);
 }
 
+.studio-split.code-hidden {
+  grid-template-columns: 1fr;
+}
+
 .studio-editor {
   display: flex;
   flex-direction: column;
@@ -119,6 +123,214 @@ body {
 .studio-preview {
   padding: 20px;
   overflow: auto;
+}
+
+/* Canvas toolbar (panel toggle, add widget, save/export, preview mode) */
+.canvas-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.canvas-bar .spacer {
+  flex: 1;
+}
+
+.ghost {
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  border-radius: 6px;
+  padding: 4px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ghost:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ghost:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Add-widget picker */
+.picker {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  margin-bottom: 12px;
+  padding: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.picker-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.picker-option:hover {
+  border-color: var(--accent);
+}
+
+.picker-option strong {
+  font-size: 13px;
+}
+
+.picker-option span {
+  color: var(--muted);
+}
+
+.picker-cancel {
+  border: none;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  cursor: pointer;
+  margin-left: auto;
+}
+
+/* Canvas + config panel layout */
+.canvas-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+}
+
+.canvas-main {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Widget config panel */
+.config-panel {
+  width: 260px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-size: 12px;
+}
+
+.config-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.config-head code {
+  color: var(--accent);
+  font-size: 12px;
+}
+
+.config-close {
+  border: none;
+  background: none;
+  font-size: 16px;
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.config-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.config-field > span {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.config-field input,
+.config-field select {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  font-size: 12px;
+  background: var(--bg);
+  width: 100%;
+}
+
+.config-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 160px;
+  overflow: auto;
+}
+
+.config-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.config-check code {
+  font-size: 11px;
+}
+
+.config-delete {
+  border: 1px solid #b3261e;
+  background: none;
+  color: #b3261e;
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+  margin-top: 4px;
+}
+
+.config-delete:hover {
+  background: #b3261e;
+  color: #fff;
+}
+
+/* Gear on the selected widget */
+.cell-gear {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 6;
+  width: 22px;
+  height: 22px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  cursor: pointer;
+  font-size: 12px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cell-gear:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 /* Connect bar (M5d) */
